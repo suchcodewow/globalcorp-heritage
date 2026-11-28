@@ -11,8 +11,8 @@ the endpoints below. `HttpClientContractTest` pins the exact paths and JSON shap
   `seed = most significant 64 bits of UUIDv3(MD5("<domain>:<username>"))` and domain is
   `finance`, `insurance` or `retail`. In-memory mode then rebuilds the same customer after a restart.
 - **Usernames** arrive lower-cased and match `[a-z0-9._@-]{1,64}`.
-- **Storage:** `STORAGE_MODE=memory|db`. Memory is the default. Finance uses **Microsoft SQL Server**;
-  insurance and retail use **PostgreSQL**.
+- **Storage:** `STORAGE_MODE=memory|db`. Memory is the default. Finance uses **MySQL 8.4**;
+  insurance and retail use **PostgreSQL**. Both are fully supported by Harness Database DevOps.
 - **JSON:** camelCase fields, money as JSON numbers with 2 decimal places, dates as ISO `yyyy-MM-dd`,
   enums as UPPER_SNAKE strings.
 - **Business failures** (insufficient funds, unknown SKU) return **200** with `success: false`
