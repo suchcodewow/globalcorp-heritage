@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: page('Insurance', ~{::#content}, 'insurance')}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div id="content">
+  <section class="gc-hero mb-4">
+    <div class="row align-items-end g-3 position-relative">
+      <div class="col-md-7">
+        <div class="gc-hero-label mb-1">Insurance</div>
+        <h1 class="h2 mb-0">Policies &amp; claims</h1>
+      </div>
+      <div class="col-md-5 text-md-end">
+        <div class="gc-hero-label">Total monthly premium</div>
+        <div class="gc-hero-value" th:text="${@fmt.money(monthlyTotal)}">$0.00</div>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="gc-section-title">Your coverage</h2>
+  <div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-4" th:each="p : ${policies}">
+      <div class="card h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <span class="gc-domain-icon gc-domain-insurance">
+              <i class="bi" th:classappend="${p.type().name() == 'AUTO'} ? bi-car-front
+                  : (${p.type().name() == 'HOME'} ? bi-house-door
+                  : (${p.type().name() == 'RENTERS'} ? bi-building
+                  : (${p.type().name() == 'LIFE'} ? bi-heart-pulse : bi-heart)))"></i>
+            </span>
+            <span th:replace="~{insurance/overview :: policyBadge(${p.status()})}"></span>
+          </div>
+          <div class="small text-muted" th:text="${@fmt.label(p.type())} + ' · ' + ${p.policyNumber()}">Auto · A-123</div>
+          <h3 class="h6 fw-bold mt-1 mb-3" th:text="${p.insuredItem()}">2021 Subaru Outback</h3>
+          <dl class="row small mb-0">
+            <dt class="col-6 text-muted fw-normal">Coverage</dt><dd class="col-6 text-end fw-semibold" th:text="${@fmt.wholeMoney(p.coverageAmount())}"></dd>
+            <dt class="col-6 text-muted fw-normal">Deductible</dt><dd class="col-6 text-end fw-semibold" th:text="${@fmt.wholeMoney(p.deductible())}"></dd>
+            <dt class="col-6 text-muted fw-normal">Premium</dt><dd class="col-6 text-end fw-semibold" th:text="${@fmt.money(p.monthlyPremium())} + '/mo'"></dd>
+            <dt class="col-6 text-muted fw-normal">Renews</dt><dd class="col-6 text-end mb-0" th:text="${@fmt.date(p.expirationDate())}"></dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!--/* Re-rendered by htmx after filing a claim (InsuranceController#fileClaim). */-->
+  <section id="claims-panel" th:fragment="claimsPanel" class="row g-4">
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-clipboard-plus me-2"></i>File a claim</div>
+        <div class="card-body">
+          <div th:if="${result != null}" class="alert py-2" role="status"
+               th:classappend="${result.success()} ? alert-success : alert-danger" th:text="${result.message()}"></div>
+          <form class="d-grid gap-3" th:attr="hx-post=@{/insurance/claims}" hx-target="#claims-panel" hx-swap="outerHTML">
+            <div>
+              <label class="form-label small fw-semibold" for="policyId">Policy</label>
+              <select class="form-select" id="policyId" name="policyId" required>
+                <option th:each="p : ${policies}" th:value="${p.id()}"
+                        th:text="${@fmt.label(p.type())} + ': ' + ${p.insuredItem()}">Auto</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label small fw-semibold" for="description">What happened?</label>
+              <textarea class="form-control" id="description" name="description" rows="3" maxlength="500" required
+                        placeholder="Briefly describe the incident"></textarea>
+            </div>
+            <div>
+              <label class="form-label small fw-semibold" for="claimAmount">Estimated amount</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input class="form-control" type="number" id="claimAmount" name="amount" min="1" step="0.01" required>
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit">
+              <span class="spinner-border spinner-border-sm htmx-indicator me-1" aria-hidden="true"></span>Submit claim
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-clock-history me-2"></i>Claims history</div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead><tr><th class="ps-3">Claim</th><th>Policy</th><th>Filed</th><th class="text-end">Amount</th><th class="pe-3">Status</th></tr></thead>
+            <tbody>
+              <tr th:each="c : ${claims}">
+                <td class="ps-3">
+                  <div class="fw-semibold" th:text="${c.claimNumber()}">CLM-1</div>
+                  <div class="small text-muted" th:text="${c.description()}">Description</div>
+                </td>
+                <td class="small" th:with="p=${policiesById[c.policyId()]}"
+                    th:text="${p != null} ? ${@fmt.label(p.type())} : '—'">Auto</td>
+                <td class="small text-muted text-nowrap" th:text="${@fmt.date(c.filedDate())}"></td>
+                <td class="text-end fw-semibold" th:text="${@fmt.money(c.amount())}"></td>
+                <td class="pe-3"><span th:replace="~{insurance/overview :: claimBadge(${c.status()})}"></span></td>
+              </tr>
+              <tr th:if="${#lists.isEmpty(claims)}"><td colspan="5" class="text-center text-muted py-4">No claims on file.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!--/* Badges */-->
+<span th:fragment="policyBadge(status)" class="gc-badge"
+      th:classappend="${status.name() == 'ACTIVE'} ? gc-badge-success : (${status.name() == 'LAPSED'} ? gc-badge-danger : gc-badge-warning)"
+      th:text="${@fmt.label(status)}">Active</span>
+<span th:fragment="claimBadge(status)" class="gc-badge"
+      th:classappend="${status.name() == 'PAID' or status.name() == 'APPROVED'} ? gc-badge-success
+          : (${status.name() == 'DENIED'} ? gc-badge-danger : gc-badge-info)"
+      th:text="${@fmt.label(status)}">Paid</span>
+</body>
+</html>

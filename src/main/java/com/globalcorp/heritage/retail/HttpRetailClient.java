@@ -1,0 +1,55 @@
+package com.globalcorp.heritage.retail;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+import com.globalcorp.heritage.retail.RetailModels.Order;
+import com.globalcorp.heritage.retail.RetailModels.OrderRequest;
+import com.globalcorp.heritage.retail.RetailModels.OrderResult;
+import com.globalcorp.heritage.retail.RetailModels.Product;
+
+/** Calls globalcorp-retail. Enabled with {@code RETAIL_MODE=http}. */
+@Component
+@ConditionalOnProperty(prefix = "globalcorp.services.retail", name = "mode", havingValue = "http")
+public class HttpRetailClient implements RetailClient {
+
+    private final RestClient http;
+
+    public HttpRetailClient(RestClient.Builder builder, @Value("${globalcorp.services.retail.url}") String baseUrl) {
+        this.http = builder.baseUrl(baseUrl).build();
+    }
+
+    @Override
+    public List<Product> catalog() {
+        return http.get().uri("/api/v1/products")
+                .retrieve().body(new ParameterizedTypeReference<List<Product>>() { });
+    }
+
+    @Override
+    public List<Order> orders(String username) {
+        return http.get().uri("/api/v1/users/{u}/orders", username)
+                .retrieve().body(new ParameterizedTypeReference<List<Order>>() { });
+    }
+
+    @Override
+    public Optional<Order> order(String username, String orderId) {
+        return Optional.ofNullable(http.get().uri("/api/v1/users/{u}/orders/{id}", username, orderId)
+                .retrieve()
+                .onStatus(s -> s.value() == HttpStatus.NOT_FOUND.value(), (req, res) -> { })
+                .body(Order.class));
+    }
+
+    @Override
+    public OrderResult placeOrder(String username, OrderRequest request) {
+        return http.post().uri("/api/v1/users/{u}/orders", username)
+                .body(request)
+                .retrieve().body(OrderResult.class);
+    }
+}

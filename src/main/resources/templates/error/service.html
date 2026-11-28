@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: page('Temporarily unavailable', ~{::#content}, '')}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div id="content" class="text-center py-5">
+  <div class="gc-domain-icon mb-3" style="width:4rem;height:4rem;font-size:2rem"><i class="bi bi-cloud-slash"></i></div>
+  <h1 class="h3 fw-bold">This service is temporarily unavailable</h1>
+  <p class="text-muted mx-auto" style="max-width: 32rem">
+    We're having trouble reaching one of our systems. Your accounts are safe. Please try again in a few minutes.
+  </p>
+  <a th:href="@{/}" class="btn btn-primary mt-2">Back to overview</a>
+</div>
+</body>
+</html>

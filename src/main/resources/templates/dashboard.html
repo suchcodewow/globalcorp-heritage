@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: page('Overview', ~{::#content}, 'dashboard')}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div id="content">
+  <section class="gc-hero mb-4">
+    <div class="row align-items-end g-4 position-relative">
+      <div class="col-md-7">
+        <div class="gc-hero-label mb-1" th:text="${#temporals.format(#temporals.createNow(), 'EEEE, MMMM d')}">Today</div>
+        <h1 class="h2 mb-1">Good to see you, <span th:text="${user.firstName()}">Jane</span>.</h1>
+        <p class="mb-0 opacity-75">Here is your financial picture across <span th:text="${brand.name}">Globalcorp</span>.</p>
+      </div>
+      <div class="col-md-5 text-md-end">
+        <div class="gc-hero-label">Cash available</div>
+        <div class="gc-hero-value" th:text="${@fmt.money(cash)}">$0.00</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="row g-4 mb-4">
+    <div class="col-md-4">
+      <a th:href="@{/finance}" class="text-decoration-none text-reset">
+        <div class="card gc-domain-card gc-domain-finance">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <span class="gc-domain-icon"><i class="bi bi-bank"></i></span>
+              <i class="bi bi-arrow-right text-muted"></i>
+            </div>
+            <h2 class="h5 mb-1">Finance</h2>
+            <div class="gc-stat-value" th:text="${accounts.size()} + ' accounts'">4 accounts</div>
+            <div class="text-muted small" th:text="${@fmt.money(cash)} + ' in checking & savings'"></div>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-md-4">
+      <a th:href="@{/insurance}" class="text-decoration-none text-reset">
+        <div class="card gc-domain-card gc-domain-insurance">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <span class="gc-domain-icon"><i class="bi bi-shield-check"></i></span>
+              <i class="bi bi-arrow-right text-muted"></i>
+            </div>
+            <h2 class="h5 mb-1">Insurance</h2>
+            <div class="gc-stat-value" th:text="${activePolicies} + ' policies'">3 policies</div>
+            <div class="text-muted small">
+              <span th:text="${@fmt.money(monthlyPremiums)} + '/mo'"></span>
+              <span th:if="${openClaims > 0}" th:text="' · ' + ${openClaims} + ' open claim' + (${openClaims} > 1 ? 's' : '')"></span>
+            </div>
+          </div>
+        </div>
+      </a>
+    </div>
+    <div class="col-md-4">
+      <a th:href="@{/retail}" class="text-decoration-none text-reset">
+        <div class="card gc-domain-card gc-domain-retail">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <span class="gc-domain-icon"><i class="bi bi-bag"></i></span>
+              <i class="bi bi-arrow-right text-muted"></i>
+            </div>
+            <h2 class="h5 mb-1">Retail</h2>
+            <div class="gc-stat-value" th:text="${orderCount} + ' orders'">8 orders</div>
+            <div class="text-muted small">In the last 12 months</div>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Recent activity</span>
+          <a th:href="@{/finance}" class="small text-decoration-none">View all</a>
+        </div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-3"
+              th:each="t : ${recentTransactions}">
+            <div>
+              <div class="fw-semibold" th:text="${t.description()}">Coffee</div>
+              <div class="small text-muted" th:text="${@fmt.date(t.date())} + ' · ' + ${t.category()}">Date</div>
+            </div>
+            <span class="fw-semibold" th:classappend="${t.amount().signum() < 0} ? gc-negative : gc-positive"
+                  th:text="${@fmt.signedMoney(t.amount())}">-$4.50</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Recent orders</span>
+          <a th:href="@{/retail}" class="small text-decoration-none">View all</a>
+        </div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item bg-transparent py-3" th:each="o : ${recentOrders}">
+            <a th:href="@{/retail/orders/{id}(id=${o.id()})}" class="d-flex justify-content-between text-decoration-none text-reset">
+              <div>
+                <div class="fw-semibold" th:text="'Order ' + ${o.orderNumber()}">Order</div>
+                <div class="small text-muted" th:text="${@fmt.date(o.placedDate())} + ' · ' + ${o.itemCount()} + ' item(s)'"></div>
+              </div>
+              <div class="text-end">
+                <div class="fw-semibold" th:text="${@fmt.money(o.total())}">$0</div>
+                <span th:replace="~{retail/overview :: statusBadge(${o.status()})}"></span>
+              </div>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

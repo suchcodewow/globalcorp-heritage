@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: page('Appearance', ~{::#content}, 'settings')}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div id="content">
+  <!--/* Load every theme and font set so each preview renders in its own skin. */-->
+  <th:block th:each="t : ${themeService.themes().keySet()}">
+    <link rel="stylesheet" th:href="@{'/themes/' + ${t} + '.css'}">
+  </th:block>
+  <th:block th:each="f : ${themeService.fontSets().values()}" th:with="url=${themeService.webFontUrl(f)}">
+    <link th:if="${url != null}" rel="stylesheet" th:href="${url}">
+  </th:block>
+
+  <h1 class="h3 fw-bold mb-1">Appearance</h1>
+  <p class="text-muted mb-4">Choose a skin and font pairing. Your choice applies to this session only.</p>
+
+  <div th:unless="${themeService.userSwitchAllowed()}" class="alert alert-info">
+    Appearance is set by your administrator (<code>GLOBALCORP_THEME</code>).
+  </div>
+
+  <form th:action="@{/settings/appearance}" method="post">
+    <h2 class="gc-section-title">Theme</h2>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4 gc-theme-option" th:each="entry : ${themeService.themes()}">
+        <input class="btn-check" type="radio" name="theme" th:id="'theme-' + ${entry.key}" th:value="${entry.key}"
+               th:checked="${entry.key == theme.id()}" th:disabled="${!themeService.userSwitchAllowed()}">
+        <label class="d-block" th:for="'theme-' + ${entry.key}" style="cursor:pointer">
+          <div class="gc-theme-preview" th:attr="data-gc-theme=${entry.key},data-bs-theme=${entry.value.colorMode()}">
+            <div class="gc-preview-nav d-flex align-items-center gap-2">
+              <th:block th:replace="~{fragments/layout :: gcLogo(18)}"></th:block><span th:text="${brand.name}">Globalcorp</span>
+            </div>
+            <div class="gc-preview-hero">
+              <div class="small opacity-75">Net worth</div>
+              <div class="fw-bold fs-5" style="font-family: var(--gc-font-heading)">$48,210.55</div>
+            </div>
+            <div class="p-3">
+              <div class="fw-bold mb-1" th:text="${entry.value.label()}" style="font-family: var(--gc-font-heading)">Heritage</div>
+              <div class="small text-muted mb-3" th:text="${entry.value.description()}">Description</div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="gc-swatch" style="background: var(--gc-primary)"></span>
+                <span class="gc-swatch" style="background: var(--gc-accent)"></span>
+                <span class="gc-swatch" style="background: var(--gc-surface)"></span>
+                <span class="gc-swatch" style="background: var(--gc-bg)"></span>
+                <span class="btn btn-sm btn-primary ms-auto py-0">Button</span>
+              </div>
+            </div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <h2 class="gc-section-title">Fonts</h2>
+    <div th:if="${themeService.fontsForced()}" class="alert alert-info small">
+      Fonts are fixed by <code>GLOBALCORP_THEME_FONTS</code>.
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6 col-xl-4">
+        <input class="btn-check" type="radio" name="fonts" id="fonts-default" value=""
+               th:checked="${fontsChoice == null}"
+               th:disabled="${!themeService.userSwitchAllowed() or themeService.fontsForced()}">
+        <label class="card h-100 p-3 btn btn-outline-primary text-start" for="fonts-default">
+          <div class="fw-bold">Theme default</div>
+          <div class="small opacity-75">Use the font pairing that comes with the selected theme.</div>
+        </label>
+      </div>
+      <div class="col-md-6 col-xl-4" th:each="entry : ${themeService.fontSets()}">
+        <input class="btn-check" type="radio" name="fonts" th:id="'fonts-' + ${entry.key}" th:value="${entry.key}"
+               th:checked="${fontsChoice == entry.key}"
+               th:disabled="${!themeService.userSwitchAllowed() or themeService.fontsForced()}">
+        <label class="card h-100 p-3 btn btn-outline-primary text-start" th:for="'fonts-' + ${entry.key}">
+          <div class="fs-5 fw-bold" th:style="'font-family: ' + ${entry.value.heading()}">Aa Heading</div>
+          <div class="small" th:style="'font-family: ' + ${entry.value.body()}" th:text="${entry.value.label()}">Label</div>
+        </label>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" type="submit" th:disabled="${!themeService.userSwitchAllowed()}">Save appearance</button>
+  </form>
+</div>
+</body>
+</html>

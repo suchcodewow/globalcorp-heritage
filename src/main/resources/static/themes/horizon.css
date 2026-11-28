@@ -1,0 +1,42 @@
+/* Horizon: bright teal and coral. A modern fintech look. */
+[data-gc-theme="horizon"] {
+  --gc-primary: #0f766e;
+  --gc-primary-rgb: 15, 118, 110;
+  --gc-primary-contrast: #ffffff;
+  --gc-primary-strong: #0b5c56;
+  --gc-accent: #f9735b;
+  --gc-accent-rgb: 249, 115, 91;
+  --gc-accent-contrast: #ffffff;
+  --gc-link: #0f766e;
+  --gc-link-rgb: 15, 118, 110;
+
+  --gc-bg: #f4f8f8;
+  --gc-surface: #ffffff;
+  --gc-surface-alt: #e8f1f0;
+  --gc-text: #13232b;
+  --gc-heading: #0d1f26;
+  --gc-muted: #5d7079;
+  --gc-border: #dbe7e6;
+
+  --gc-nav-bg: #ffffff;
+  --gc-nav-text: #13232b;
+  --gc-nav-text-rgb: 19, 35, 43;
+  --gc-nav-active: #0f766e;
+  --gc-nav-border: #dbe7e6;
+
+  --gc-hero-bg: linear-gradient(120deg, #0f766e 0%, #14928a 50%, #2bb3a3 100%);
+  --gc-hero-text: #ffffff;
+
+  --gc-finance: #0f766e;
+  --gc-insurance: #6d4bd6;
+  --gc-retail: #e0583f;
+  --gc-positive: #138a5a;
+  --gc-negative: #d33a2c;
+  --gc-warning: #b86e00;
+
+  --gc-radius: .75rem;
+  --gc-radius-lg: 1.1rem;
+  --gc-radius-button: 999px;
+  --gc-shadow: 0 2px 4px rgba(15, 118, 110, .05), 0 10px 30px rgba(15, 50, 60, .07);
+  --gc-heading-tracking: -.015em;
+}

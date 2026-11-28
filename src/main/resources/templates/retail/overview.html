@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: page('Retail', ~{::#content}, 'retail')}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div id="content">
+  <section class="gc-hero mb-4">
+    <div class="row align-items-end g-3 position-relative">
+      <div class="col-md-8">
+        <div class="gc-hero-label mb-1">Retail</div>
+        <h1 class="h2 mb-1">The <span th:text="${brand.name}">Globalcorp</span> Store</h1>
+        <p class="mb-0 opacity-75">Members get free shipping and one-click checkout.</p>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="gc-section-title">Shop</h2>
+  <div class="row g-3 mb-5">
+    <div class="col-6 col-md-4 col-xl-2" th:each="p : ${catalog}">
+      <div class="card gc-product-tile">
+        <div class="card-body d-flex flex-column">
+          <div class="gc-product-icon"><i class="bi" th:classappend="'bi-' + ${p.icon()}"></i></div>
+          <div class="small text-muted" th:text="${p.category()}">Category</div>
+          <div class="fw-semibold small mb-2 flex-grow-1" th:text="${p.name()}">Product</div>
+          <div class="fw-bold mb-2" th:text="${@fmt.money(p.price())}">$0</div>
+          <form th:attr="hx-post=@{/retail/buy}" hx-target="#orders-panel" hx-swap="outerHTML">
+            <input type="hidden" name="sku" th:value="${p.sku()}">
+            <button class="btn btn-sm btn-outline-primary w-100" type="submit"><i class="bi bi-lightning-charge me-1"></i>Buy now</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!--/* Re-rendered by htmx after a purchase (RetailController#buy). */-->
+  <section id="orders-panel" th:fragment="ordersPanel">
+    <div th:if="${result != null}" class="alert py-2" role="status"
+         th:classappend="${result.success()} ? alert-success : alert-danger">
+      <span th:text="${result.message()}"></span>
+      <a th:if="${result.order() != null}" th:href="@{/retail/orders/{id}(id=${result.order().id()})}" class="alert-link ms-2">View order</a>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-box-seam me-2"></i>Order history</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th class="ps-3">Order</th><th>Placed</th><th>Items</th><th class="text-end">Total</th><th>Status</th><th class="pe-3"></th></tr></thead>
+          <tbody>
+            <tr th:each="o : ${orders}">
+              <td class="ps-3 fw-semibold" th:text="${o.orderNumber()}">GC1</td>
+              <td class="text-muted small text-nowrap" th:text="${@fmt.date(o.placedDate())}"></td>
+              <td class="small" th:text="${o.items()[0].name()} + (${o.items().size() > 1} ? ' + ' + ${o.items().size() - 1} + ' more' : '')">Item</td>
+              <td class="text-end fw-semibold" th:text="${@fmt.money(o.total())}"></td>
+              <td><span th:replace="~{retail/overview :: statusBadge(${o.status()})}"></span></td>
+              <td class="pe-3 text-end"><a class="btn btn-sm btn-link text-decoration-none" th:href="@{/retail/orders/{id}(id=${o.id()})}">Details</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(orders)}"><td colspan="6" class="text-center text-muted py-4">No orders yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<span th:fragment="statusBadge(status)" class="gc-badge"
+      th:classappend="${status.name() == 'DELIVERED'} ? gc-badge-success
+          : (${status.name() == 'RETURNED'} ? gc-badge-danger
+          : (${status.name() == 'SHIPPED'} ? gc-badge-info : gc-badge-warning))"
+      th:text="${@fmt.label(status)}">Delivered</span>
+</body>
+</html>

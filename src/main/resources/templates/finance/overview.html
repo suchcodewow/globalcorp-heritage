@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: page('Finance', ~{::#content}, 'finance')}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div id="content">
+
+  <!--/* Re-rendered by htmx after a transfer (FinanceController#transfer). */-->
+  <section id="finance-summary" th:fragment="transferResponse">
+    <div class="gc-hero mb-4">
+      <div class="row align-items-end g-3 position-relative">
+        <div class="col-md-7">
+          <div class="gc-hero-label mb-1">Finance</div>
+          <h1 class="h2 mb-0">Accounts</h1>
+        </div>
+        <div class="col-md-5 text-md-end">
+          <div class="gc-hero-label">Net worth</div>
+          <div class="gc-hero-value" th:text="${@fmt.money(netWorth)}">$0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-xl-3" th:each="a : ${accounts}">
+        <a class="gc-account-card" th:classappend="${a.id() == selectedAccount} ? selected"
+           th:href="${a.id() == selectedAccount} ? @{/finance} : @{/finance(account=${a.id()})}">
+          <div class="card">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="gc-badge" th:text="${@fmt.label(a.type())}">Checking</span>
+                <span class="gc-account-number" th:text="${a.maskedNumber()}">•••• 1234</span>
+              </div>
+              <div class="fw-semibold mb-1" th:text="${a.name()}">Everyday Checking</div>
+              <div class="gc-stat-value" th:classappend="${a.liability()} ? gc-negative"
+                   th:text="${@fmt.money(a.balance())}">$0.00</div>
+              <div class="small text-muted" th:text="${a.liability()} ? 'Current balance owed' : 'Available balance'"></div>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-arrow-left-right me-2"></i>Transfer money</div>
+      <div class="card-body">
+        <div th:if="${result != null}" class="alert py-2" role="status"
+             th:classappend="${result.success()} ? alert-success : alert-danger">
+          <i class="bi me-1" th:classappend="${result.success()} ? bi-check-circle : bi-exclamation-triangle"></i>
+          <span th:text="${result.message()}"></span>
+          <span th:if="${result.confirmationId() != null}" class="ms-2 small opacity-75"
+                th:text="'Confirmation ' + ${result.confirmationId()}"></span>
+        </div>
+        <form class="row g-3 align-items-end" th:attr="hx-post=@{/finance/transfer}"
+              hx-target="#finance-summary" hx-swap="outerHTML">
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold" for="fromAccountId">From</label>
+            <select class="form-select" id="fromAccountId" name="fromAccountId" required>
+              <option th:each="a : ${accounts}" th:if="${a.transferable()}" th:value="${a.id()}"
+                      th:text="${a.name()} + ' (' + ${@fmt.money(a.balance())} + ')'">Checking</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold" for="toAccountId">To</label>
+            <select class="form-select" id="toAccountId" name="toAccountId" required>
+              <option th:each="a, s : ${accounts.?[transferable()]}" th:value="${a.id()}" th:selected="${s.index == 1}"
+                      th:text="${a.name()}">Savings</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold" for="amount">Amount</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input class="form-control" type="number" id="amount" name="amount" min="0.01" step="0.01" required placeholder="0.00">
+            </div>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold" for="memo">Memo</label>
+            <input class="form-control" type="text" id="memo" name="memo" maxlength="60" placeholder="Optional">
+          </div>
+          <div class="col-md-2 d-grid">
+            <button class="btn btn-primary" type="submit">
+              <span class="spinner-border spinner-border-sm htmx-indicator me-1" aria-hidden="true"></span>Transfer
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!--/* Reloads itself when the server sends HX-Trigger: ledgerChanged. */-->
+  <div id="ledger" class="card" th:fragment="ledger"
+       th:attr="hx-get=${selectedAccount != null} ? @{/finance/transactions(account=${selectedAccount})} : @{/finance/transactions}"
+       hx-trigger="ledgerChanged from:body" hx-swap="outerHTML">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-receipt me-2"></i>Recent transactions</span>
+      <a th:if="${selectedAccount != null}" th:href="@{/finance}" class="small text-decoration-none">Show all accounts</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th class="ps-3">Date</th><th>Description</th><th>Category</th><th class="text-end pe-3">Amount</th></tr></thead>
+        <tbody>
+          <tr th:each="t : ${transactions}">
+            <td class="ps-3 text-muted text-nowrap" th:text="${@fmt.date(t.date())}">Jan 1</td>
+            <td class="fw-semibold" th:text="${t.description()}">Description</td>
+            <td><span class="gc-badge" th:text="${t.category()}">Category</span></td>
+            <td class="text-end pe-3 fw-semibold text-nowrap" th:classappend="${t.amount().signum() < 0} ? gc-negative : gc-positive"
+                th:text="${@fmt.signedMoney(t.amount())}">$0</td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(transactions)}"><td colspan="4" class="text-center text-muted py-4">No transactions yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

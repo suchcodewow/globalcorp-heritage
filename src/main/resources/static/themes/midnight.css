@@ -1,0 +1,42 @@
+/* Midnight: dark mode with indigo accents. Pair with color-mode: dark in application.yml. */
+[data-gc-theme="midnight"] {
+  --gc-primary: #818cf8;
+  --gc-primary-rgb: 129, 140, 248;
+  --gc-primary-contrast: #0d1020;
+  --gc-primary-strong: #a5b4fc;
+  --gc-accent: #fbbf24;
+  --gc-accent-rgb: 251, 191, 36;
+  --gc-accent-contrast: #1a1405;
+  --gc-link: #a5b4fc;
+  --gc-link-rgb: 165, 180, 252;
+
+  --gc-bg: #0d1020;
+  --gc-surface: #161a2e;
+  --gc-surface-alt: #1f2440;
+  --gc-input-bg: #11152a;
+  --gc-text: #e4e7f3;
+  --gc-heading: #f4f5fb;
+  --gc-muted: #9aa1bf;
+  --gc-border: #2a3052;
+
+  --gc-nav-bg: #0a0c19;
+  --gc-nav-text: #e4e7f3;
+  --gc-nav-text-rgb: 228, 231, 243;
+  --gc-nav-active: #a5b4fc;
+  --gc-nav-border: #1f2440;
+  /* No toggler filter: Bootstrap's dark color mode already draws a light toggler icon. */
+
+  --gc-hero-bg: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%);
+  --gc-hero-text: #f4f5fb;
+
+  --gc-finance: #818cf8;
+  --gc-insurance: #2dd4bf;
+  --gc-retail: #f472b6;
+  --gc-positive: #34d399;
+  --gc-negative: #f87171;
+  --gc-warning: #fbbf24;
+
+  --gc-radius: .5rem;
+  --gc-radius-lg: .75rem;
+  --gc-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .25);
+}

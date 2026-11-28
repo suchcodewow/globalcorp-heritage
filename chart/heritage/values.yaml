@@ -1,0 +1,61 @@
+# Globalcorp Heritage UI.
+# Works with plain `helm install` and as a Harness CD Helm service (Harness overrides
+# image.repository / image.tag with <+artifact.image> values at deploy time).
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/suchcodewow/globalcorp-heritage
+  tag: latest
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Sized to share a small namespace with the other Globalcorp services.
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  host: globalcorp.local
+  annotations: {}
+  tls: []
+
+# Appearance (see docs/theming.md)
+theme:
+  name: heritage          # heritage | horizon | midnight | <your theme>
+  fonts: ""               # blank = theme default; or classic | modern | humanist | system
+  allowUserSwitch: true
+  webFonts: true          # set false for clusters without internet egress for browsers
+
+brand:
+  name: Globalcorp
+  tagline: "Banking, insurance and shopping. One login."
+
+# Backend services. mode: stub (in-process fake data) or http (call the real service).
+services:
+  finance:
+    mode: stub
+    url: http://globalcorp-finance:8080
+  insurance:
+    mode: stub
+    url: http://globalcorp-insurance:8080
+  retail:
+    mode: stub
+    url: http://globalcorp-retail:8080
+
+extraEnv: []
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,41 @@
+/* Heritage: navy and gold. A traditional private bank look. */
+[data-gc-theme="heritage"] {
+  --gc-primary: #1b2a4a;
+  --gc-primary-rgb: 27, 42, 74;
+  --gc-primary-contrast: #ffffff;
+  --gc-primary-strong: #1b2a4a;
+  --gc-accent: #c9a227;
+  --gc-accent-rgb: 201, 162, 39;
+  --gc-accent-contrast: #1b2a4a;
+  --gc-link: #2c4a8a;
+  --gc-link-rgb: 44, 74, 138;
+
+  --gc-bg: #f6f4ef;
+  --gc-surface: #ffffff;
+  --gc-surface-alt: #efebe2;
+  --gc-text: #1f2430;
+  --gc-heading: #1b2a4a;
+  --gc-muted: #6b6f7a;
+  --gc-border: #e2ddd0;
+
+  --gc-nav-bg: #1b2a4a;
+  --gc-nav-text: #f3efe4;
+  --gc-nav-text-rgb: 243, 239, 228;
+  --gc-nav-active: #e3c35a;
+  --gc-nav-toggler-filter: invert(1);
+
+  --gc-hero-bg: linear-gradient(135deg, #1b2a4a 0%, #26395f 55%, #34507f 100%);
+  --gc-hero-text: #ffffff;
+
+  --gc-finance: #2c4a8a;
+  --gc-insurance: #8a6a1f;
+  --gc-retail: #8b3a3a;
+  --gc-positive: #1e7b4f;
+  --gc-negative: #b3261e;
+  --gc-warning: #a86500;
+
+  --gc-radius: .375rem;
+  --gc-radius-lg: .5rem;
+  --gc-shadow: 0 1px 2px rgba(27, 42, 74, .06), 0 6px 18px rgba(27, 42, 74, .06);
+  --gc-heading-tracking: .005em;
+}

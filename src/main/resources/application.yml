@@ -1,0 +1,95 @@
+spring:
+  application:
+    name: globalcorp-heritage
+  thymeleaf:
+    cache: ${THYMELEAF_CACHE:true}
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  servlet:
+    session:
+      timeout: 60m
+      tracking-modes: cookie   # never put jsessionid in URLs
+      cookie:
+        http-only: true
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+globalcorp:
+  brand:
+    name: ${GLOBALCORP_BRAND_NAME:Globalcorp}
+    tagline: ${GLOBALCORP_BRAND_TAGLINE:Banking, insurance and shopping. One login.}
+
+  # ---------------------------------------------------------------------------
+  # Theming. See docs/theming.md.
+  #  - A "theme" (skin) is a CSS file at static/themes/<id>.css plus an entry below.
+  #  - A "font set" is independent of the theme; each theme names its default set,
+  #    and GLOBALCORP_THEME_FONTS forces one font set for every theme.
+  # ---------------------------------------------------------------------------
+  theme:
+    default-theme: ${GLOBALCORP_THEME:heritage}
+    force-fonts: ${GLOBALCORP_THEME_FONTS:}
+    allow-user-switch: ${GLOBALCORP_THEME_USER_SWITCH:true}
+    load-web-fonts: ${GLOBALCORP_THEME_WEB_FONTS:true}
+    themes:
+      heritage:
+        label: Heritage
+        description: Navy and gold. A traditional private bank look.
+        color-mode: light
+        fonts: classic
+      horizon:
+        label: Horizon
+        description: Bright teal and coral. A modern fintech look.
+        color-mode: light
+        fonts: modern
+      midnight:
+        label: Midnight
+        description: Dark mode with indigo accents.
+        color-mode: dark
+        fonts: modern
+    fonts:
+      classic:
+        label: Classic (Playfair Display / Source Sans 3)
+        heading: "'Playfair Display', Georgia, 'Times New Roman', serif"
+        body: "'Source Sans 3', 'Segoe UI', system-ui, sans-serif"
+        web-font-query: "family=Playfair+Display:wght@600;700&family=Source+Sans+3:wght@400;600;700"
+      modern:
+        label: Modern (Inter)
+        heading: "'Inter', 'Segoe UI', system-ui, sans-serif"
+        body: "'Inter', 'Segoe UI', system-ui, sans-serif"
+        web-font-query: "family=Inter:wght@400;500;600;700"
+      humanist:
+        label: Humanist (Merriweather / Nunito Sans)
+        heading: "'Merriweather', Georgia, serif"
+        body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif"
+        web-font-query: "family=Merriweather:wght@700&family=Nunito+Sans:wght@400;600;700"
+      system:
+        label: System (no web fonts)
+        heading: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+        body: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+        web-font-query: ""
+
+  # ---------------------------------------------------------------------------
+  # Backend services. mode=stub generates data in-process (no services needed);
+  # mode=http calls the real microservice at url. See docs/api-contracts.md.
+  # ---------------------------------------------------------------------------
+  services:
+    finance:
+      mode: ${FINANCE_MODE:stub}
+      url: ${FINANCE_URL:http://globalcorp-finance:8080}
+    insurance:
+      mode: ${INSURANCE_MODE:stub}
+      url: ${INSURANCE_URL:http://globalcorp-insurance:8080}
+    retail:
+      mode: ${RETAIL_MODE:stub}
+      url: ${RETAIL_URL:http://globalcorp-retail:8080}

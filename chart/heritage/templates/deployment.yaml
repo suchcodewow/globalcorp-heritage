@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "heritage.name" . }}
+  labels:
+    {{- include "heritage.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      {{- include "heritage.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "heritage.selectorLabels" . | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: heritage
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - { name: GLOBALCORP_THEME, value: {{ .Values.theme.name | quote }} }
+            - { name: GLOBALCORP_THEME_FONTS, value: {{ .Values.theme.fonts | quote }} }
+            - { name: GLOBALCORP_THEME_USER_SWITCH, value: {{ .Values.theme.allowUserSwitch | quote }} }
+            - { name: GLOBALCORP_THEME_WEB_FONTS, value: {{ .Values.theme.webFonts | quote }} }
+            - { name: GLOBALCORP_BRAND_NAME, value: {{ .Values.brand.name | quote }} }
+            - { name: GLOBALCORP_BRAND_TAGLINE, value: {{ .Values.brand.tagline | quote }} }
+            - { name: FINANCE_MODE, value: {{ .Values.services.finance.mode | quote }} }
+            - { name: FINANCE_URL, value: {{ .Values.services.finance.url | quote }} }
+            - { name: INSURANCE_MODE, value: {{ .Values.services.insurance.mode | quote }} }
+            - { name: INSURANCE_URL, value: {{ .Values.services.insurance.url | quote }} }
+            - { name: RETAIL_MODE, value: {{ .Values.services.retail.mode | quote }} }
+            - { name: RETAIL_URL, value: {{ .Values.services.retail.url | quote }} }
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 3
+            failureThreshold: 40
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
