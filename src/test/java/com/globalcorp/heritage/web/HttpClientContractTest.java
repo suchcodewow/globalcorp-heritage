@@ -5,6 +5,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.math.BigDecimal;
@@ -107,11 +108,24 @@ class HttpClientContractTest {
     }
 
     @Test
+    void retailOrderOutageIsAnErrorNotEmpty() {
+        server.expect(requestTo(BASE + "/api/v1/users/jdoe/orders/x")).andRespond(withServerError());
+
+        HttpRetailClient client = new HttpRetailClient(builder, BASE);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.order("jdoe", "x"))
+                .isInstanceOf(org.springframework.web.client.RestClientException.class);
+    }
+
+    @Test
     void retailCatalogOrdersAndMissingOrder() {
         server.expect(requestTo(BASE + "/api/v1/products"))
                 .andRespond(withSuccess("""
                         [{"sku":"GC-1","name":"Mug","category":"Home","icon":"cup-hot","price":12.0}]""", MediaType.APPLICATION_JSON));
-        server.expect(requestTo(BASE + "/api/v1/users/jdoe/orders/missing")).andRespond(withResourceNotFound());
+        // The real service answers 404 with a problem+json body, which must not be parsed as an Order.
+        server.expect(requestTo(BASE + "/api/v1/users/jdoe/orders/missing")).andRespond(withResourceNotFound()
+                .contentType(MediaType.valueOf("application/problem+json"))
+                .body("""
+                        {"type":"about:blank","title":"Order not found","status":404}"""));
         server.expect(requestTo(BASE + "/api/v1/users/jdoe/orders")).andExpect(method(HttpMethod.POST))
                 .andExpect(content().json("""
                         {"items":[{"sku":"GC-1","quantity":2}]}"""))

@@ -232,6 +232,25 @@ class WebFlowTest {
     void notFoundUsesThemedPageForBrowsers() throws Exception {
         mvc.perform(get("/does-not-exist").session(session).accept(MediaType.TEXT_HTML))
                 .andExpect(status().isNotFound());
+
+        // MockMvc doesn't simulate the container's forward to /error, so render it directly with the
+        // attributes Tomcat sets. This exercises ThemedErrorViewResolver and the real template.
+        mvc.perform(get("/error").session(session).accept(MediaType.TEXT_HTML)
+                        .requestAttr(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, 404)
+                        .requestAttr(jakarta.servlet.RequestDispatcher.ERROR_REQUEST_URI, "/does-not-exist"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("We couldn&#39;t find that page")))
+                .andExpect(content().string(containsString("data-gc-theme=")))
+                .andExpect(content().string(containsString("</html>")));
+    }
+
+    @Test
+    void serverErrorPageRendersFully() throws Exception {
+        mvc.perform(get("/error").session(session).accept(MediaType.TEXT_HTML)
+                        .requestAttr(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, 500))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().string(containsString("Something went wrong")))
+                .andExpect(content().string(containsString("</html>")));
     }
 
     @Test

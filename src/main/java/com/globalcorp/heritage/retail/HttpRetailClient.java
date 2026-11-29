@@ -9,6 +9,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import com.globalcorp.heritage.retail.RetailModels.Order;
 import com.globalcorp.heritage.retail.RetailModels.OrderRequest;
@@ -40,10 +41,17 @@ public class HttpRetailClient implements RetailClient {
 
     @Override
     public Optional<Order> order(String username, String orderId) {
-        return Optional.ofNullable(http.get().uri("/api/v1/users/{u}/orders/{id}", username, orderId)
-                .retrieve()
-                .onStatus(s -> s.value() == HttpStatus.NOT_FOUND.value(), (req, res) -> { })
-                .body(Order.class));
+        // 404 means "no such order" (the body is problem+json, not an Order); other errors are outages.
+        return http.get().uri("/api/v1/users/{u}/orders/{id}", username, orderId)
+                .exchange((req, res) -> {
+                    if (res.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
+                        return Optional.<Order>empty();
+                    }
+                    if (res.getStatusCode().isError()) {
+                        throw new RestClientException("Retail service returned " + res.getStatusCode());
+                    }
+                    return Optional.ofNullable(res.bodyTo(Order.class));
+                });
     }
 
     @Override
