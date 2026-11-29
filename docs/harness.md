@@ -14,13 +14,12 @@ Harness reads it from GitHub through a connector or it is imported or mirrored i
 
 ## One-time setup
 
-1. **Git connector:** a GitHub connector (account or project scope) that can read
-   `suchcodewow/globalcorp-heritage`. With Harness Code, use the built-in repo instead.
-2. **Registry connector:** a Docker Registry connector for `ghcr.io` using a GitHub token
-   with `write:packages`.
-3. **Import the pipeline:** *Pipelines → Import from Git* →
-   `.harness/pipelines/heritage-ci.yaml`. Replace the `REPLACE_ME_*` identifiers first, or
-   edit them in Pipeline Studio after import.
+1. **Harness location:** org `globalcorp`, project `default` (account HarnessEvents). The pipeline
+   uses the org-level connectors `org.github_suchcodewow` (Git), `org.ghcr_suchcodewow` (image push)
+   and `org.dockerhub` (anonymous pulls), which share the org secret `github_pat` (needs `repo` and
+   `write:packages`).
+2. **Another project?** Change the org, project and connector references at the top of the YAML.
+3. **Import the pipeline:** *Pipelines → Import from Git* → `.harness/pipelines/heritage-ci.yaml`.
 4. **Triggers:** add GitHub webhook triggers for *Push* to `main` and for *Pull Request*
    (opened, synchronized, and closed/merged). Test Intelligence needs both PR opened and PR merged
    events to build its call graph for the base branch.
