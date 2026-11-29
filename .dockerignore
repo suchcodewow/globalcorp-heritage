@@ -6,3 +6,5 @@ target/
 chart/
 .harness/
 docs/
+# CI dependency caches (Harness Cache Intelligence)
+.cache/

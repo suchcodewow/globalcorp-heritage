@@ -34,8 +34,9 @@ pipeline:
           cloneCodebase: true
           caching:
             enabled: true
+            key: maven-{{ checksum "pom.xml" }}
             paths:
-              - /root/.m2
+              - /harness/.cache/m2
           platform:
             os: Linux
             arch: Amd64
@@ -60,14 +61,14 @@ pipeline:
                         paths:
                           - "target/surefire-reports/*.xml"
                     envVariables:
-                      MAVEN_OPTS: "-Djansi.force=true"
+                      MAVEN_OPTS: "-Djansi.force=true -Dmaven.repo.local=/harness/.cache/m2"
               - step:
                   type: BuildAndPushDockerRegistry
                   name: Build and Push Image
                   identifier: build_push
                   spec:
                     registryRef: globalcorp-images
-                    repo: pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images/globalcorp-heritage
+                    repo: globalcorp-heritage   # registryRef adds pkg.harness.io/<account>/globalcorp-images/
                     tags:
                       - <+pipeline.sequenceId>
                       - <+codebase.shortCommitSha>
