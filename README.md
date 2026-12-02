@@ -1,6 +1,6 @@
 # globalcorp-heritage
 
-The Globalcorp web UI: one login, three business areas (**Finance**, **Insurance**, **Retail**).
+The Globalcorp web UI: one login, three business areas (Finance, Insurance and Retail).
 It is part of the Globalcorp demo estate, which exists to show Harness building, securing and
 deploying a realistic multi-language microservice application.
 
@@ -17,10 +17,15 @@ docker build -t globalcorp-heritage .
 docker run -p 8080:8080 globalcorp-heritage
 ```
 
-Sign in with **any username**. The password is not checked. The first time a username is seen,
+Sign in with any username. The password is not checked. The first time a username is seen,
 Globalcorp generates a customer for it: bank accounts and transactions, insurance policies
-and claims, and order history. The generation is seeded from the username, so `jdoe` is always
-the same customer, even after a restart. Transfers, claims and orders made during a session are kept.
+and claims, order history, a shipping address and a demo card (only its last four digits exist).
+The generation is seeded from the username, so `jdoe` is always the same customer, even after a
+restart. Transfers, claims and orders made during a session are kept.
+
+In Retail, click a product for a quick view with its picture, then add it to the cart with a
+quantity. The cart is kept in the session. Checkout shows the shipping form filled in with the
+address on file and the card as `**** **** **** 1234`. Placing the order adds it to the order history.
 
 ## Configuration
 

@@ -79,6 +79,13 @@ class WebFlowTest {
     }
 
     @Test
+    void landingPageGreetsByTheUsernameTypedAtLogin() throws Exception {
+        mvc.perform(get("/").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Good to see you, <span>Webtester</span>")));
+    }
+
+    @Test
     void invalidUsernameShowsError() throws Exception {
         mvc.perform(post("/login").param("username", "bad name!"))
                 .andExpect(status().isOk())
@@ -155,19 +162,103 @@ class WebFlowTest {
     }
 
     @Test
-    void retailPagesAndPurchase() throws Exception {
+    void retailStoreShowsProductImagesAndOpensQuickView() throws Exception {
         mvc.perform(get("/retail").session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Order history")));
+                .andExpect(content().string(containsString("Order history")))
+                .andExpect(content().string(containsString("/img/products/GC-1001.jpg")))
+                .andExpect(content().string(containsString("/retail/products/GC-1001/quickview")));
 
-        mvc.perform(post("/retail/buy").session(session).param("sku", "GC-4001"))
+        mvc.perform(get("/retail/products/GC-4001/quickview").session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("placed")));
+                .andExpect(content().string(containsString("Hardcover Notebook 3-Pack")))
+                .andExpect(content().string(containsString("Add to cart")))
+                .andExpect(content().string(containsString("name=\"quantity\"")))
+                .andExpect(content().string(not(containsString("<html"))));
 
-        String orderId = retail.orders("webtester").get(0).id();
-        mvc.perform(get("/retail/orders/" + orderId).session(session))
+        mvc.perform(get("/retail/products/NOPE/quickview").session(session)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void addingToTheCartKeepsQuantitiesAndShowsInTheNavbar() throws Exception {
+        mvc.perform(post("/retail/cart/add").session(session).header("HX-Request", "true")
+                        .param("sku", "GC-4001").param("quantity", "2"))
                 .andExpect(status().isOk())
+                .andExpect(header().string("HX-Trigger", "cartChanged"))
+                .andExpect(content().string(containsString("2 × Hardcover Notebook 3-Pack added.")));
+        mvc.perform(post("/retail/cart/add").session(session).header("HX-Request", "true")
+                        .param("sku", "GC-4001").param("quantity", "1"))
+                .andExpect(content().string(containsString("Your cart has 3 items.")));
+
+        mvc.perform(get("/retail/cart").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Hardcover Notebook 3-Pack")))
+                .andExpect(content().string(containsString("value=\"3\"")))
+                .andExpect(content().string(containsString("$56.25")))
+                .andExpect(content().string(containsString("gc-cart-count")));
+
+        mvc.perform(post("/retail/cart/update").session(session).param("sku", "GC-4001").param("quantity", "5"))
+                .andExpect(redirectedUrl("/retail/cart"));
+        mvc.perform(get("/retail/cart").session(session)).andExpect(content().string(containsString("$93.75")));
+
+        mvc.perform(post("/retail/cart/remove").session(session).param("sku", "GC-4001"))
+                .andExpect(redirectedUrl("/retail/cart"));
+        mvc.perform(get("/retail/cart").session(session)).andExpect(content().string(containsString("Your cart is empty")));
+    }
+
+    @Test
+    void checkoutIsPrefilledWithAddressAndMaskedCardThenCreatesAnOrder() throws Exception {
+        var profile = retail.profile("webtester");
+        int before = retail.orders("webtester").size();
+        mvc.perform(post("/retail/cart/add").session(session).param("sku", "GC-1002").param("quantity", "2"))
+                .andExpect(redirectedUrl("/retail/cart"));
+
+        String page = mvc.perform(get("/retail/checkout").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"" + profile.shippingAddress().line1() + "\"")))
+                .andExpect(content().string(containsString("value=\"**** **** **** " + profile.card().last4() + "\"")))
+                .andExpect(content().string(containsString("Place order")))
+                .andExpect(content().string(containsString("value=\"" + CurrentUser.from(session).displayName() + "\"")))
+                .andExpect(content().string(containsString("value=\"" + CurrentUser.from(session).displayName().toUpperCase() + "\"")))
+                .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(page).doesNotContainPattern("\\d{4} \\d{4} \\d{4} \\d{4}");
+
+        var a = profile.shippingAddress();
+        mvc.perform(post("/retail/checkout").session(session)
+                        .param("fullName", a.fullName()).param("line1", a.line1()).param("line2", a.line2())
+                        .param("city", a.city()).param("state", a.state())
+                        .param("postalCode", a.postalCode()).param("country", a.country()))
+                .andExpect(status().is3xxRedirection());
+
+        var orders = retail.orders("webtester");
+        org.assertj.core.api.Assertions.assertThat(orders).hasSize(before + 1);
+        var placed = orders.stream().filter(o -> o.items().get(0).sku().equals("GC-1002")
+                && o.status() == com.globalcorp.heritage.retail.RetailModels.OrderStatus.PROCESSING).findFirst().orElseThrow();
+        org.assertj.core.api.Assertions.assertThat(placed.shippingAddress()).isEqualTo(a);
+
+        mvc.perform(get("/retail/orders/" + placed.id()).session(session))
+                .andExpect(content().string(containsString("Ships to")))
                 .andExpect(content().string(containsString("Buy it again")));
+        // The cart is emptied once the order is placed.
+        mvc.perform(get("/retail/checkout").session(session)).andExpect(redirectedUrl("/retail/cart"));
+    }
+
+    @Test
+    void checkoutWithABlankAddressKeepsTheCartAndShowsTheError() throws Exception {
+        mvc.perform(post("/retail/cart/add").session(session).param("sku", "GC-1002").param("quantity", "1"));
+        mvc.perform(post("/retail/checkout").session(session)
+                        .param("fullName", "Pat Lee").param("line1", "").param("city", "Boise")
+                        .param("state", "ID").param("postalCode", "83702").param("country", "US"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Enter a complete shipping address.")))
+                .andExpect(content().string(containsString("Place order")));
+        mvc.perform(get("/retail/cart").session(session)).andExpect(content().string(containsString("4K Streaming Stick")));
+    }
+
+    @Test
+    void emptyCartCannotCheckOut() throws Exception {
+        mvc.perform(get("/retail/checkout").session(session)).andExpect(redirectedUrl("/retail/cart"));
+        mvc.perform(post("/retail/checkout").session(session).param("fullName", "x")).andExpect(redirectedUrl("/retail/cart"));
     }
 
     @Test

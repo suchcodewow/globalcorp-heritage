@@ -9,7 +9,7 @@
     </ol>
   </nav>
 
-  <div th:if="${param.placed}" class="alert alert-success"><i class="bi bi-check-circle me-2"></i>Thanks! Your order has been placed.</div>
+  <div th:if="${param.placed}" class="alert alert-success"><i class="bi bi-check-circle me-2"></i>Thanks! We've placed your order.</div>
   <div th:if="${param.reorderFailed}" class="alert alert-danger">Sorry, we could not re-place that order.</div>
 
   <div class="row g-4">
@@ -44,7 +44,17 @@
           <div class="gc-stat-label">Placed</div>
           <div class="fw-semibold mb-3" th:text="${@fmt.date(order.placedDate())}"></div>
           <div class="gc-stat-label">Items</div>
-          <div class="fw-semibold mb-4" th:text="${order.itemCount()}"></div>
+          <div class="fw-semibold mb-3" th:text="${order.itemCount()}"></div>
+          <th:block th:if="${order.shippingAddress() != null}">
+            <div class="gc-stat-label">Ships to</div>
+            <address class="fw-semibold mb-4">
+              <span th:text="${order.shippingAddress().fullName()}">Name</span><br>
+              <span th:text="${order.shippingAddress().line1()}">Street</span><br>
+              <th:block th:if="${!#strings.isEmpty(order.shippingAddress().line2())}"><span th:text="${order.shippingAddress().line2()}">Apt</span><br></th:block>
+              <span th:text="${order.shippingAddress().city() + ', ' + order.shippingAddress().state() + ' ' + order.shippingAddress().postalCode()}">City, ST 00000</span><br>
+              <span th:text="${order.shippingAddress().country()}">US</span>
+            </address>
+          </th:block>
           <form th:action="@{/retail/orders/{id}/reorder(id=${order.id()})}" method="post" class="d-grid">
             <button class="btn btn-accent" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Buy it again</button>
           </form>

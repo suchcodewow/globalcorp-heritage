@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!--/* Body of the quick view modal, loaded by htmx into #quickview-content (retail/overview). */-->
+<div xmlns:th="http://www.thymeleaf.org">
+  <div class="modal-header border-0 pb-0">
+    <span class="gc-badge" th:text="${product.category()}">Category</span>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  </div>
+  <div class="modal-body">
+    <div class="row g-4">
+      <div class="col-md-6">
+        <img class="gc-product-img gc-quickview-img" th:src="@{/img/products/{sku}.jpg(sku=${product.sku()})}"
+             th:alt="${product.name()}" width="800" height="600">
+      </div>
+      <div class="col-md-6 d-flex flex-column">
+        <h2 class="h4 mb-1" id="qv-title" th:text="${product.name()}">Product</h2>
+        <div class="small text-muted mb-2" th:text="${product.sku()}">SKU</div>
+        <div class="gc-stat-value mb-3" th:text="${@fmt.money(product.price())}">$0.00</div>
+        <p th:text="${copy.description()}">Description</p>
+        <ul class="small mb-4" th:if="${!copy.highlights().isEmpty()}">
+          <li th:each="h : ${copy.highlights()}" th:text="${h}">Highlight</li>
+        </ul>
+
+        <form class="mt-auto" th:attr="hx-post=@{/retail/cart/add}" hx-target="#qv-feedback" hx-swap="innerHTML">
+          <input type="hidden" name="sku" th:value="${product.sku()}">
+          <label class="form-label small fw-semibold" for="qv-quantity">Quantity</label>
+          <div class="d-flex gap-2">
+            <div class="input-group" style="max-width: 9rem">
+              <button class="btn btn-outline-secondary" type="button" aria-label="Decrease quantity"
+                      onclick="this.parentNode.querySelector('input').stepDown()"><i class="bi bi-dash"></i></button>
+              <input class="form-control text-center" type="number" id="qv-quantity" name="quantity" value="1"
+                     min="1" th:max="${maxQuantity}" required>
+              <button class="btn btn-outline-secondary" type="button" aria-label="Increase quantity"
+                      onclick="this.parentNode.querySelector('input').stepUp()"><i class="bi bi-plus"></i></button>
+            </div>
+            <button class="btn btn-accent flex-grow-1" type="submit">
+              <i class="bi bi-cart-plus me-1"></i>Add to cart
+            </button>
+          </div>
+        </form>
+        <div id="qv-feedback" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</div>

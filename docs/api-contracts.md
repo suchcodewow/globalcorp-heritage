@@ -9,13 +9,14 @@ the endpoints below. `HttpClientContractTest` pins the exact paths and JSON shap
   customer's data, then answers. There is no separate sign-up call.
 - **Deterministic seed.** Generate a new customer from a seeded RNG, where
   `seed = most significant 64 bits of UUIDv3(MD5("<domain>:<username>"))` and domain is
-  `finance`, `insurance` or `retail`. In-memory mode then rebuilds the same customer after a restart.
+  `finance`, `insurance` or `retail` (retail also uses `retail-profile` for the shipping address
+  and card, so order generation is unaffected). In-memory mode then rebuilds the same customer after a restart.
 - **Usernames** arrive lower-cased and match `[a-z0-9._@-]{1,64}`.
-- **Storage:** `STORAGE_MODE=memory|db`. Memory is the default. Finance uses **MySQL 8.4**;
-  insurance and retail use **PostgreSQL**. Both are fully supported by Harness Database DevOps.
+- **Storage:** `STORAGE_MODE=memory|db`. Memory is the default. Finance uses MySQL 8.4;
+  insurance and retail use PostgreSQL. Harness Database DevOps supports both.
 - **JSON:** camelCase fields, money as JSON numbers with 2 decimal places, dates as ISO `yyyy-MM-dd`,
   enums as UPPER_SNAKE strings.
-- **Business failures** (insufficient funds, unknown SKU) return **200** with `success: false`
+- **Business failures** (insufficient funds, unknown SKU) return 200 with `success: false`
   and a human-readable `message`. Reserve 4xx/5xx for real errors; the UI shows a
   "temporarily unavailable" page for those.
 - **Health:** `GET /health/live` and `GET /health/ready`.
@@ -67,7 +68,8 @@ the endpoints below. `HttpClientContractTest` pins the exact paths and JSON shap
 |---|---|---|---|
 | GET | `/api/v1/products` | | `Product[]` |
 | GET | `/api/v1/users/{u}/orders` | | `Order[]`, newest first |
-| GET | `/api/v1/users/{u}/orders/{id}` | | `Order`, or **404** |
+| GET | `/api/v1/users/{u}/orders/{id}` | | `Order`, or 404 |
+| GET | `/api/v1/users/{u}/profile` | | `Profile` |
 | POST | `/api/v1/users/{u}/orders` | `OrderRequest` | `OrderResult` |
 
 ```jsonc
@@ -77,8 +79,24 @@ the endpoints below. `HttpClientContractTest` pins the exact paths and JSON shap
 // Order. status: PROCESSING | SHIPPED | DELIVERED | RETURNED
 { "id": "uuid", "orderNumber": "GC12345678", "placedDate": "2026-09-14", "status": "DELIVERED",
   "items": [ { "sku": "GC-2002", "name": "Pour-Over Coffee Set", "quantity": 2, "unitPrice": 54.00 } ],
-  "total": 108.00 }
-// OrderRequest / OrderResult. quantity 1..99.
-{ "items": [ { "sku": "GC-1002", "quantity": 1 } ] }
+  "total": 108.00,
+  "shippingAddress": { /* Address */ } }
+// Address. line2 is "" when there is none. Never null.
+{ "fullName": "Avery Chen", "line1": "412 Maple Street", "line2": "", "city": "Springfield",
+  "state": "IL", "postalCode": "62704", "country": "US" }
+// Profile: the shipping address and card on file, generated for a new customer.
+// Only the last four card digits exist anywhere; the full number is never stored or sent.
+{ "shippingAddress": { /* Address */ },
+  "card": { "brand": "VISA", "last4": "4242", "expMonth": 9, "expYear": 2029, "holderName": "AVERY CHEN" } }
+// OrderRequest / OrderResult. quantity 1..99. shippingAddress is optional: leave it out (or null)
+// to ship to the address on file. When given, fullName, line1, city, state, postalCode (3 to 10
+// characters) and country are required, and no field may pass 100 characters.
+{ "items": [ { "sku": "GC-1002", "quantity": 1 } ], "shippingAddress": { /* Address */ } }
 { "success": true, "message": "Order GC87654321 placed.", "order": { /* Order */ } }
+// An incomplete address answers 200 with success false and "Enter a complete shipping address."
 ```
+
+`Order.shippingAddress` is null only for orders created before the field existed.
+
+The cart is not part of this API. The UI keeps it in the session and sends the whole cart as one
+`OrderRequest` at checkout.

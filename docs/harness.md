@@ -14,13 +14,13 @@ Harness reads it from GitHub through a connector or it is imported or mirrored i
 
 ## One-time setup
 
-1. **Harness location:** org `globalcorp`, project `default` (account HarnessEvents). Code lives in the project's
-   **Harness Code** repo `globalcorp-heritage` (the codebase has no connector), images are pushed
-   to the project's **Artifact Registry** `globalcorp-images`, and build images are pulled through
+1. Harness location: org `globalcorp`, project `default` (account HarnessEvents). Code lives in the project's
+   Harness Code repo `globalcorp-heritage` (the codebase has no connector), images are pushed
+   to the project's Artifact Registry `globalcorp-images`, and build images are pulled through
    `org.dockerhub` (anonymous).
-2. **Another project?** Change the org and project at the top of the YAML.
-3. **Import the pipeline:** *Pipelines → Import from Git* (Harness Code) → `.harness/pipelines/heritage-ci.yaml`.
-4. **Triggers:** add GitHub webhook triggers for *Push* to `main` and for *Pull Request*
+2. To use another project, change the org and project at the top of the YAML.
+3. Import the pipeline: *Pipelines → Import from Git* (Harness Code) → `.harness/pipelines/heritage-ci.yaml`.
+4. Triggers: add GitHub webhook triggers for *Push* to `main` and for *Pull Request*
    (opened, synchronized, and closed/merged). Test Intelligence needs both PR opened and PR merged
    events to build its call graph for the base branch.
 

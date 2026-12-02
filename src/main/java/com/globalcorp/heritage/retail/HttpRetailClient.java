@@ -15,6 +15,7 @@ import com.globalcorp.heritage.retail.RetailModels.Order;
 import com.globalcorp.heritage.retail.RetailModels.OrderRequest;
 import com.globalcorp.heritage.retail.RetailModels.OrderResult;
 import com.globalcorp.heritage.retail.RetailModels.Product;
+import com.globalcorp.heritage.retail.RetailModels.Profile;
 
 /** Calls globalcorp-retail. Enabled with {@code RETAIL_MODE=http}. */
 @Component
@@ -52,6 +53,12 @@ public class HttpRetailClient implements RetailClient {
                     }
                     return Optional.ofNullable(res.bodyTo(Order.class));
                 });
+    }
+
+    @Override
+    public Profile profile(String username) {
+        return http.get().uri("/api/v1/users/{u}/profile", username)
+                .retrieve().body(Profile.class);
     }
 
     @Override

@@ -35,4 +35,12 @@ class CurrentUserTest {
         assertThat(names.forUsername("jdoe")).isEqualTo(names.forUsername("jdoe")).contains(" ");
         assertThat(names.forUsername("jdoe")).isNotEqualTo(names.forUsername("asmith"));
     }
+
+    @Test
+    void firstNameIsTheUsernameAsTyped() {
+        assertThat(DisplayNames.firstName("jane")).isEqualTo("Jane");
+        assertThat(DisplayNames.firstName("jane.doe@corp.com")).isEqualTo("Jane");
+        assertThat(DisplayNames.firstName("bob99")).isEqualTo("Bob99");
+        assertThat(new DisplayNames().forUsername("shawn")).startsWith("Shawn ");
+    }
 }

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: page('Checkout', ~{::#content}, 'retail')}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div id="content">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a th:href="@{/retail}" class="text-decoration-none">Retail</a></li>
+      <li class="breadcrumb-item"><a th:href="@{/retail/cart}" class="text-decoration-none">Cart</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Checkout</li>
+    </ol>
+  </nav>
+  <h1 class="h3 fw-bold mb-4">Checkout</h1>
+
+  <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+
+  <form th:action="@{/retail/checkout}" method="post" class="row g-4">
+    <div class="col-lg-7">
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-truck me-2"></i>Shipping address</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label small fw-semibold" for="fullName">Full name</label>
+              <input class="form-control" id="fullName" name="fullName" th:value="${address.fullName()}" maxlength="100" autocomplete="shipping name" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold" for="line1">Address</label>
+              <input class="form-control" id="line1" name="line1" th:value="${address.line1()}" maxlength="100" autocomplete="shipping address-line1" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold" for="line2">Apartment, suite, etc. <span class="text-muted fw-normal">(optional)</span></label>
+              <input class="form-control" id="line2" name="line2" th:value="${address.line2()}" maxlength="100" autocomplete="shipping address-line2">
+            </div>
+            <div class="col-md-5">
+              <label class="form-label small fw-semibold" for="city">City</label>
+              <input class="form-control" id="city" name="city" th:value="${address.city()}" maxlength="100" autocomplete="shipping address-level2" required>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small fw-semibold" for="state">State</label>
+              <input class="form-control" id="state" name="state" th:value="${address.state()}" maxlength="100" autocomplete="shipping address-level1" required>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small fw-semibold" for="postalCode">ZIP code</label>
+              <input class="form-control" id="postalCode" name="postalCode" th:value="${address.postalCode()}" minlength="3" maxlength="10" autocomplete="shipping postal-code" required>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-semibold" for="country">Country</label>
+              <input class="form-control" id="country" name="country" th:value="${address.country()}" maxlength="100" autocomplete="shipping country" required>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><i class="bi bi-credit-card me-2"></i>Payment</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label small fw-semibold" for="cardNumber">Card number</label>
+              <input class="form-control font-monospace" id="cardNumber" type="text" th:value="${card.maskedNumber()}" readonly autocomplete="off">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold" for="cardBrand">Card</label>
+              <input class="form-control" id="cardBrand" type="text" th:value="${card.brand()}" readonly>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold" for="cardExpiry">Expires</label>
+              <input class="form-control" id="cardExpiry" type="text" th:value="${card.expiry()}" readonly>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label small fw-semibold" for="cardHolder">Name on card</label>
+              <input class="form-control" id="cardHolder" type="text" th:value="${card.holderName()}" readonly>
+            </div>
+          </div>
+          <p class="small text-muted mt-3 mb-0">This is a demo card generated for your account. Nothing is charged.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-header">Order summary</div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item bg-transparent d-flex align-items-center gap-3 py-3" th:each="l : ${lines}">
+            <img class="gc-thumb" th:src="@{/img/products/{sku}.jpg(sku=${l.product().sku()})}" alt="" width="64" height="48">
+            <div class="flex-grow-1">
+              <div class="fw-semibold" th:text="${l.product().name()}">Item</div>
+              <div class="small text-muted" th:text="'Qty ' + ${l.quantity()} + ' × ' + ${@fmt.money(l.product().price())}">Qty 1</div>
+            </div>
+            <div class="fw-semibold" th:text="${@fmt.money(l.lineTotal())}"></div>
+          </li>
+        </ul>
+        <div class="card-body">
+          <dl class="row mb-3">
+            <dt class="col-6 fw-normal text-muted">Subtotal</dt><dd class="col-6 text-end" th:text="${@fmt.money(subtotal)}"></dd>
+            <dt class="col-6 fw-normal text-muted">Shipping</dt><dd class="col-6 text-end">Free</dd>
+            <dt class="col-6 border-top pt-2">Total</dt><dd class="col-6 text-end fw-bold border-top pt-2" th:text="${@fmt.money(subtotal)}"></dd>
+          </dl>
+          <button class="btn btn-accent btn-lg w-100 mb-2" type="submit">Place order</button>
+          <a th:href="@{/retail/cart}" class="btn btn-link w-100 text-decoration-none">Back to cart</a>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+</body>
+</html>

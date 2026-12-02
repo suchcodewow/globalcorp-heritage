@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import com.globalcorp.heritage.retail.RetailModels.Address;
 import com.globalcorp.heritage.retail.RetailModels.Order;
 import com.globalcorp.heritage.retail.RetailModels.OrderItem;
 import com.globalcorp.heritage.retail.RetailModels.OrderLine;
@@ -23,6 +24,7 @@ import com.globalcorp.heritage.retail.RetailModels.OrderRequest;
 import com.globalcorp.heritage.retail.RetailModels.OrderResult;
 import com.globalcorp.heritage.retail.RetailModels.OrderStatus;
 import com.globalcorp.heritage.retail.RetailModels.Product;
+import com.globalcorp.heritage.retail.RetailModels.Profile;
 import com.globalcorp.heritage.support.Seeds;
 
 /** In-process catalog and order history for running the UI without globalcorp-retail. */
@@ -48,6 +50,7 @@ public class StubRetailClient implements RetailClient {
             CATALOG.stream().collect(Collectors.toMap(Product::sku, Function.identity()));
 
     private final Map<String, List<Order>> orders = new ConcurrentHashMap<>();
+    private final Map<String, Profile> profiles = new ConcurrentHashMap<>();
     private final LocalDate today;
 
     public StubRetailClient() {
@@ -80,9 +83,20 @@ public class StubRetailClient implements RetailClient {
     }
 
     @Override
+    public Profile profile(String username) {
+        return profiles.computeIfAbsent(username, u -> StubProfiles.generate(u, today));
+    }
+
+    @Override
     public OrderResult placeOrder(String username, OrderRequest request) {
         if (request.items() == null || request.items().isEmpty()) {
             return new OrderResult(false, "Your cart is empty.", null);
+        }
+        Address shipTo = request.shippingAddress() == null
+                ? profile(username).shippingAddress()
+                : request.shippingAddress().trimmed();
+        if (!shipTo.isComplete()) {
+            return new OrderResult(false, "Enter a complete shipping address.", null);
         }
         List<OrderItem> items = new ArrayList<>();
         for (OrderLine line : request.items()) {
@@ -93,7 +107,7 @@ public class StubRetailClient implements RetailClient {
             items.add(new OrderItem(p.sku(), p.name(), line.quantity(), p.price()));
         }
         Order order = new Order(UUID.randomUUID().toString(), "GC" + (10_000_000 + new Random().nextInt(89_999_999)),
-                today, OrderStatus.PROCESSING, List.copyOf(items), total(items));
+                today, OrderStatus.PROCESSING, List.copyOf(items), total(items), shipTo);
         List<Order> list = history(username);
         synchronized (list) {
             list.add(order);
@@ -107,6 +121,7 @@ public class StubRetailClient implements RetailClient {
 
     List<Order> generate(String username) {
         Random random = new Random(Seeds.forUser("retail", username));
+        Address shipTo = profile(username).shippingAddress();
         List<Order> list = new ArrayList<>();
         int count = 3 + random.nextInt(8);
         for (int i = 0; i < count; i++) {
@@ -124,7 +139,7 @@ public class StubRetailClient implements RetailClient {
                     : random.nextInt(12) == 0 ? OrderStatus.RETURNED : OrderStatus.DELIVERED;
             list.add(new Order(new UUID(random.nextLong(), random.nextLong()).toString(),
                     "GC" + (10_000_000 + random.nextInt(89_999_999)), today.minusDays(age), status,
-                    List.copyOf(items), total(items)));
+                    List.copyOf(items), total(items), shipTo));
         }
         return list;
     }

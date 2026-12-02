@@ -82,6 +82,8 @@
         <li class="nav-item"><a class="nav-link" th:classappend="${section == 'retail'} ? active" th:href="@{/retail}"
                                 th:attrappend="aria-current=${section == 'retail'} ? page"><i class="bi bi-bag me-1"></i>Retail</a></li>
       </ul>
+      <a class="nav-link d-inline-flex align-items-center me-lg-3 mb-2 mb-lg-0" th:href="@{/retail/cart}"
+         style="color: var(--gc-nav-text)"><i class="bi bi-cart3 me-1"></i>Cart<th:block th:replace="~{fragments/layout :: cartBadge}"></th:block></a>
       <div class="dropdown" th:if="${user != null}">
         <button class="btn btn-link text-decoration-none d-flex align-items-center gap-2 p-0" type="button"
                 data-bs-toggle="dropdown" aria-expanded="false" style="color: var(--gc-nav-text)">
@@ -104,6 +106,13 @@
   </div>
 </nav>
 
+<!--/* Re-renders itself when the server sends HX-Trigger: cartChanged. */-->
+<span id="cart-badge" th:fragment="cartBadge" th:attr="hx-get=@{/retail/cart/badge}"
+      hx-trigger="cartChanged from:body" hx-swap="outerHTML">
+  <span th:if="${cartCount != null and cartCount > 0}" class="badge rounded-pill gc-cart-count ms-1"
+        th:text="${cartCount}">2</span>
+</span>
+
 <footer th:fragment="gcFooter" class="gc-footer py-4 mt-5">
   <div class="container-xl d-flex flex-column flex-md-row justify-content-between gap-2">
     <span>&copy; <span th:text="${#temporals.year(#temporals.createNow())}">2026</span>
@@ -117,6 +126,8 @@
 <th:block th:fragment="gcScripts">
   <script th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
   <script th:src="@{/webjars/htmx.org/dist/htmx.min.js}"></script>
+  <!--/* Local development only: set GLOBALCORP_DEV_LIVERELOAD=true (scripts/ui-local.sh does) to refresh on change. */-->
+  <script th:if="${@environment.getProperty('globalcorp.dev.livereload', 'false') == 'true'}" src="http://localhost:35729/livereload.js"></script>
 </th:block>
 
 <!--/* Globe mark. Uses currentColor and the theme accent so it re-colors with the skin. */-->

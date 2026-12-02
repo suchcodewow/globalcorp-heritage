@@ -4,20 +4,20 @@ The UI keeps three things separate, and each can change on its own:
 
 | Layer | Lives in | Changes |
 |---|---|---|
-| **Skin** (theme) | `static/themes/<id>.css` + `globalcorp.theme.themes` | colors, gradients, radii, shadows, light/dark |
-| **Fonts** | `globalcorp.theme.fonts` | heading/body font pairing |
-| **Brand** | `globalcorp.brand` | company name, tagline |
+| Skin (theme) | `static/themes/<id>.css` + `globalcorp.theme.themes` | colors, gradients, radii, shadows, light/dark |
+| Fonts | `globalcorp.theme.fonts` | heading/body font pairing |
+| Brand | `globalcorp.brand` | company name, tagline |
 
 Templates and `globalcorp.css` never hard-code a color or font. Everything goes through
 `--gc-*` CSS custom properties, which are also mapped onto Bootstrap's variables.
 
 ## Switching at runtime
 
-- **Per deployment:** set `GLOBALCORP_THEME=horizon` (Helm: `--set theme.name=horizon`).
-- **Per user:** open *Appearance* from the user menu or the footer. The choice lasts for
+- Per deployment: set `GLOBALCORP_THEME=horizon` (Helm: `--set theme.name=horizon`).
+- Per user: open *Appearance* from the user menu or the footer. The choice lasts for
   the browser session and survives sign-out, so a presenter can switch personas and keep the skin.
-- **Lock it down:** `GLOBALCORP_THEME_USER_SWITCH=false` hides the choice;
-  `GLOBALCORP_THEME_FONTS=system` forces one font set everywhere.
+- To lock it down, set `GLOBALCORP_THEME_USER_SWITCH=false` to hide the choice, or
+  `GLOBALCORP_THEME_FONTS=system` to force one font set everywhere.
 
 ## Add a skin (about 5 minutes)
 

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!--/* Small htmx responses for the retail pages. */-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Shown in the quick view after an item is added. */-->
+<div th:fragment="added" class="alert alert-success py-2 mt-3 mb-0 small">
+  <i class="bi bi-check-circle me-1"></i><span th:text="${added} + ' × ' + ${product.name()} + ' added.'">2 × Mug added.</span>
+  <span th:text="'Your cart has ' + ${cartCount} + (${cartCount} == 1 ? ' item.' : ' items.')">Your cart has 2 items.</span>
+  <a th:href="@{/retail/cart}" class="alert-link ms-1">View cart</a>
+</div>
+</body>
+</html>

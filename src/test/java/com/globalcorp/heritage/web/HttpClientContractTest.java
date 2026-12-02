@@ -25,6 +25,7 @@ import com.globalcorp.heritage.insurance.HttpInsuranceClient;
 import com.globalcorp.heritage.insurance.InsuranceModels.ClaimRequest;
 import com.globalcorp.heritage.insurance.InsuranceModels.PolicyType;
 import com.globalcorp.heritage.retail.HttpRetailClient;
+import com.globalcorp.heritage.retail.RetailModels;
 import com.globalcorp.heritage.retail.RetailModels.OrderLine;
 import com.globalcorp.heritage.retail.RetailModels.OrderRequest;
 
@@ -131,11 +132,43 @@ class HttpClientContractTest {
                         {"items":[{"sku":"GC-1","quantity":2}]}"""))
                 .andRespond(withSuccess("""
                         {"success":true,"message":"placed","order":null}""", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/api/v1/users/jdoe/orders")).andExpect(method(HttpMethod.POST))
+                .andExpect(content().json("""
+                        {"items":[{"sku":"GC-1","quantity":1}],
+                         "shippingAddress":{"fullName":"Pat Lee","line1":"9 Elm St","line2":"","city":"Boise",
+                                            "state":"ID","postalCode":"83702","country":"US"}}"""))
+                .andRespond(withSuccess("""
+                        {"success":true,"message":"Order GC1 placed.","order":{"id":"o1","orderNumber":"GC1",
+                         "placedDate":"2026-11-01","status":"PROCESSING",
+                         "items":[{"sku":"GC-1","name":"Mug","quantity":1,"unitPrice":12.0}],"total":12.0,
+                         "shippingAddress":{"fullName":"Pat Lee","line1":"9 Elm St","line2":"","city":"Boise",
+                                            "state":"ID","postalCode":"83702","country":"US"}}}""", MediaType.APPLICATION_JSON));
 
         HttpRetailClient client = new HttpRetailClient(builder, BASE);
         assertThat(client.catalog()).extracting(p -> p.sku()).containsExactly("GC-1");
         assertThat(client.order("jdoe", "missing")).isEmpty();
-        assertThat(client.placeOrder("jdoe", new OrderRequest(List.of(new OrderLine("GC-1", 2)))).success()).isTrue();
+        assertThat(client.placeOrder("jdoe", OrderRequest.of(List.of(new OrderLine("GC-1", 2)))).success()).isTrue();
+
+        var shipTo = new RetailModels.Address("Pat Lee", "9 Elm St", "", "Boise", "ID", "83702", "US");
+        var result = client.placeOrder("jdoe", new OrderRequest(List.of(new OrderLine("GC-1", 1)), shipTo));
+        assertThat(result.order().shippingAddress()).isEqualTo(shipTo);
+        server.verify();
+    }
+
+    @Test
+    void retailProfile() {
+        server.expect(requestTo(BASE + "/api/v1/users/jdoe/profile")).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("""
+                        {"shippingAddress":{"fullName":"Pat Lee","line1":"9 Elm St","line2":"","city":"Boise",
+                                            "state":"ID","postalCode":"83702","country":"US"},
+                         "card":{"brand":"VISA","last4":"4242","expMonth":9,"expYear":2029,"holderName":"PAT LEE"}}""",
+                        MediaType.APPLICATION_JSON));
+
+        var profile = new HttpRetailClient(builder, BASE).profile("jdoe");
+
+        assertThat(profile.shippingAddress().city()).isEqualTo("Boise");
+        assertThat(profile.card().maskedNumber()).isEqualTo("**** **** **** 4242");
+        assertThat(profile.card().expiry()).isEqualTo("09/29");
         server.verify();
     }
 }

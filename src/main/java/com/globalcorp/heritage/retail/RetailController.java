@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.SessionAttribute;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -43,23 +42,13 @@ public class RetailController {
         return "retail/order";
     }
 
-    /** htmx endpoint: one-click purchase of a single catalog item. */
-    @PostMapping("/buy")
-    public String buy(@SessionAttribute("gc.currentUser") CurrentUser user,
-                      @RequestParam String sku,
-                      Model model) {
-        model.addAttribute("result", retail.placeOrder(user.username(), new OrderRequest(List.of(new OrderLine(sku, 1)))));
-        model.addAttribute("orders", retail.orders(user.username()));
-        return "retail/overview :: ordersPanel";
-    }
-
     /** Re-places every line of a previous order, then shows the new order. */
     @PostMapping("/orders/{id}/reorder")
     public String reorder(@SessionAttribute("gc.currentUser") CurrentUser user, @PathVariable String id) {
         Order previous = retail.order(user.username(), id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         List<OrderLine> lines = previous.items().stream().map(i -> new OrderLine(i.sku(), i.quantity())).toList();
-        var result = retail.placeOrder(user.username(), new OrderRequest(lines));
+        var result = retail.placeOrder(user.username(), new OrderRequest(lines, previous.shippingAddress()));
         if (!result.success() || result.order() == null) {
             return "redirect:/retail/orders/" + id + "?reorderFailed";
         }
