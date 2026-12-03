@@ -1,0 +1,119 @@
+pipeline:
+  id: globalcorp_heritage
+  name: globalcorp-heritage
+  description: Build, test and deploy the Globalcorp Heritage UI into <project>-heritage on the shared cluster.
+  tags:
+    app: globalcorp
+    component: heritage
+  inputs:
+    branch:
+      type: string
+      default: main
+      description: Branch to build and deploy.
+    chart_version:
+      type: string
+      default: 1.0.<+pipeline.sequenceId>
+      description: Chart version to deploy. The default is the chart this run builds.
+  clone:
+    repo: globalcorp-heritage
+    ref:
+      type: branch
+      name: ${{inputs.branch}}
+  stages:
+    # Test Intelligence runs the JUnit 5 suite with Maven. The packaged chart points the UI at the
+    # finance, insurance and retail services in this project's namespaces (<project>-<service>).
+    - id: build
+      name: Build
+      runtime: cloud
+      platform:
+        os: linux
+        arch: amd64
+      env:
+        MAVEN_OPTS: "-Djansi.force=true -Dmaven.repo.local=/harness/.cache/m2"
+      cache:
+        enabled: true
+        key: maven-{{ checksum "pom.xml" }}
+        paths:
+          - /harness/.cache/m2
+      steps:
+        - id: test
+          name: Intelligent Tests
+          run-test:
+            container:
+              connector: org.dockerhub
+              image: eclipse-temurin:21-jdk
+            shell: sh
+            script: ./mvnw -B test
+            report:
+              type: junit
+              paths:
+                - "target/surefire-reports/*.xml"
+        - id: image
+          name: Build and Push Image
+          template:
+            uses: buildAndPushToHAR
+            with:
+              registry: <+project.identifier.toLowerCase().replace("_", "-")>-globalcorp
+              package_name: globalcorp-heritage
+              tags:
+                - <+pipeline.sequenceId>
+                - latest
+              caching: true
+        - id: chart
+          name: Package and Push Chart
+          run:
+            container:
+              connector: org.dockerhub
+              image: alpine/k8s:1.31.4
+            shell: sh
+            env:
+              HAR_USER: <+runtime.har.username>
+              HAR_TOKEN: <+runtime.har.token>
+              REGISTRY: pkg.harness.io/<+account.identifier.toLowerCase()>
+              SLUG: <+project.identifier.toLowerCase().replace("_", "-")>
+              TAG: <+pipeline.sequenceId>
+              VERSION: ${{inputs.chart_version}}
+            # The chart is packaged with this run's image baked in, so the Deploy stage needs only the chart version.
+            script: |
+              set -e
+              IMAGE="$REGISTRY/$SLUG-globalcorp/globalcorp-heritage:$TAG"
+              yq -i ".image.ref = \"$IMAGE\" | .image.tag = \"$TAG\"" chart/heritage/values.yaml
+              for s in finance insurance retail; do
+                yq -i ".services.$s.mode = \"http\" | .services.$s.url = \"http://globalcorp-$s.$SLUG-$s.svc.cluster.local:8080\"" chart/heritage/values.yaml
+              done
+              helm package chart/heritage --version "$VERSION" --app-version "$TAG"
+              echo "$HAR_TOKEN" | helm registry login pkg.harness.io -u "$HAR_USER" --password-stdin
+              helm push "globalcorp-heritage-$VERSION.tgz" "oci://$REGISTRY/$SLUG-globalcorp-charts"
+              echo "Pushed globalcorp-heritage $VERSION with $IMAGE"
+
+    - id: deploy
+      name: Deploy
+      clone:
+        enabled: false
+      runtime:
+        kubernetes:
+          connector: org.globalcorp_cluster
+          namespace: <+variable.org.deploy_runner_namespace>
+      service:
+        items:
+          - id: org.heritage
+      environment:
+        items:
+          - id: org.dev
+            deploy-to: globalcorp_cluster
+      steps:
+        - id: rollingDeploy
+          name: Rolling Deploy
+          template:
+            uses: k8sRollingDeployStep
+          timeout: 10m
+      rollback:
+        - id: rollingRollback
+          name: Rolling Rollback
+          template:
+            uses: k8sRollingRollbackStep
+          timeout: 10m
+      on-failure:
+        - action: stage-rollback
+          errors:
+            - all

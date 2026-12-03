@@ -1,5 +1,5 @@
 # Globalcorp Heritage UI.
-# Works with plain `helm install` and as a Harness CD Helm service (Harness overrides
+# Works with plain `helm install` and as a Harness Deploy stage service (Harness overrides
 # image.repository / image.tag with <+artifact.image> values at deploy time).
 
 replicaCount: 1
@@ -8,6 +8,9 @@ image:
   repository: pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images/globalcorp-heritage   # Harness Artifact Registry (private: needs imagePullSecrets)
   tag: latest
   pullPolicy: IfNotPresent
+  # Full image reference (registry/repo:tag). When set it replaces repository:tag. The Harness
+  # Build stage writes it into the packaged chart, pointing at the image it just pushed.
+  ref: ""
 
 imagePullSecrets: []
 
