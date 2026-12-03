@@ -54,7 +54,7 @@ src/main/resources/
   templates/   Thymeleaf pages; fragments/layout.html is the page shell
   static/css/globalcorp.css   base styles: tokens only, no colors
   static/themes/<id>.css      one file per skin
-chart/heritage/   Helm chart (plain Helm or Harness CD)
+chart/heritage/   Helm chart (plain Helm or a Harness Deploy stage)
 .harness/         Harness pipeline YAML
 docs/             theming, API contracts, Harness setup
 ```

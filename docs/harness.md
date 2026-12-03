@@ -3,26 +3,30 @@
 The repo stays host-neutral. Nothing depends on GitHub Actions, so the same repo works whether
 Harness reads it from GitHub through a connector or it is imported or mirrored into Harness Code.
 
-## What's here
+## Build and deploy pipeline
 
-| File | Purpose |
-|---|---|
-| `.harness/pipelines/heritage-ci.yaml` | CI: Test Intelligence then build and push the image |
-| `.ticonfig.yaml` | Paths Test Intelligence ignores (docs, chart, pipeline YAML) |
-| `Dockerfile` | Self-contained multi-stage build |
-| `chart/heritage` | Helm chart for a Harness CD Kubernetes/Helm service |
+`.harness/pipelines/heritage.yaml` is a v1 (Harness 3.0) pipeline, `globalcorp-heritage`, with two stages:
 
-## One-time setup
+| Stage | Runs on | What it does |
+|---|---|---|
+| Build | Harness Cloud | Test Intelligence (JUnit 5 with Maven); builds and pushes the image to registry `<project>-globalcorp`; packages `chart/heritage` with that image written into `values.yaml` (`image.ref`) and pushes it to `<project>-globalcorp-charts` as version `1.0.<run number>` |
+| Deploy | a pod in the delegate's namespace | Rolling deploy of the org service `heritage` to environment `Dev`, infrastructure `Globalcorp cluster`, namespace `<project>-heritage`. Rolls back on failure |
 
-1. Harness location: org `globalcorp`, project `default` (account HarnessEvents). Code lives in the project's
-   Harness Code repo `globalcorp-heritage` (the codebase has no connector), images are pushed
-   to the project's Artifact Registry `globalcorp-images`, and build images are pulled through
-   `org.dockerhub` (anonymous).
-2. To use another project, change the org and project at the top of the YAML.
-3. Import the pipeline: *Pipelines → Import from Git* (Harness Code) → `.harness/pipelines/heritage-ci.yaml`.
-4. Triggers: add GitHub webhook triggers for *Push* to `main` and for *Pull Request*
-   (opened, synchronized, and closed/merged). Test Intelligence needs both PR opened and PR merged
-   events to build its call graph for the base branch.
+`<project>` is the project identifier in lower case with `_` turned into `-`, so the attendee project
+`jauntybadger` builds into `jauntybadger-globalcorp` and deploys into `jauntybadger-heritage`. The pipeline
+has no hard-coded org or project, so the same file works in every workshop project.
+
+The Build stage also writes the three backend URLs into the chart, in `http` mode:
+`http://globalcorp-<service>.<project>-<service>.svc.cluster.local:8080`. Deploy the backends first,
+or the UI shows their pages as unavailable.
+
+It relies on org-level pieces (cluster connector, chart connector, environment, infrastructure, service)
+and on the project's two registries, which `globalcorp-platform/scripts/harness-bootstrap.sh` creates.
+`globalcorp-platform/docs/harness.md` lists them all.
+
+Other Harness files: `.ticonfig.yaml` (paths Test Intelligence ignores) and the `Dockerfile`.
+
+Add Push and Pull Request webhook triggers. Test Intelligence needs the PR opened and PR merged events.
 
 ## Test Intelligence expectations
 
@@ -33,16 +37,11 @@ Harness reads it from GitHub through a connector or it is imported or mirrored i
 - The pipeline uses `MAVEN_OPTS` and never overrides `JAVA_TOOL_OPTIONS`, which the TI agent needs.
 - JaCoCo is opt-in (`-Pcoverage`), so it never competes with the TI agent.
 
-## CD (next step)
+## Deploy
 
-Create a Kubernetes service that uses the Helm chart from this repo (`chart/heritage`), with
-the artifact source pointing at `pkg.harness.io/8mh-fiihquaplub6k0cd-w/globalcorp-images/globalcorp-heritage`. Override:
-
-```yaml
-image:
-  repository: <+artifacts.primary.image>   # or repository + tag separately
-  tag: <+artifacts.primary.tag>
-```
+The chart the Deploy stage installs already names the exact image, so the stage takes no values from
+the pipeline. Plain `helm install` still works: `image.ref` is empty by default and the chart falls back
+to `image.repository:image.tag`.
 
 Resource requests are small by default (50m CPU / 256Mi), so the whole Globalcorp estate
-fits in one small namespace.
+fits in small namespaces.
