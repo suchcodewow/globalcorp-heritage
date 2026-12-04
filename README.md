@@ -63,4 +63,4 @@ docs/             theming, API contracts, Harness setup
 
 - [docs/theming.md](docs/theming.md): how to restyle the app or add a skin
 - [docs/api-contracts.md](docs/api-contracts.md): the REST API each backend service must implement
-- [docs/harness.md](docs/harness.md): wiring this repo into Harness CI/CD
+- [docs/harness.md](docs/harness.md): building and deploying this repo with Harness
